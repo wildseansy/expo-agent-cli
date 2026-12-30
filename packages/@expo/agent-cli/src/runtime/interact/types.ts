@@ -75,6 +75,8 @@ export interface TreeNodeJson {
   depth: number;
   /** The React Navigation screen this node is on, or null when none could be named. */
   screen: string | null;
+  /** In a `--verify` report: the testID of the element that contains this untagged node, if any. */
+  within?: string;
 }
 
 /** One element carrying a testID, and what a tap on it would find. */
@@ -168,7 +170,7 @@ export interface RuntimeTreeJson {
 export interface TapVerifyJson {
   /** How long the command waited for React to commit before looking again. */
   waitedMs: number;
-  /** Whether the walks found any changes, including omitted ones. */
+  /** Whether an element, a text or the row order changed, including omitted changes. */
   changed: boolean;
   /** Present when nodes that both walks have changed their relative order. */
   reordered?: true;
