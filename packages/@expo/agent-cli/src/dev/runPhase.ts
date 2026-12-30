@@ -82,8 +82,8 @@ export const RUN_PHASE: Record<
   },
 };
 
-export function restartCommand(devCommand: string): string {
-  return `${PROGRAM_PREFIX} dev:stop && ${devCommand}`;
+export function restartCommand(devCommand: string, { eas = false } = {}): string {
+  return `${PROGRAM_PREFIX} dev:stop${eas ? ' --eas' : ''} && ${devCommand}`;
 }
 
 /**
@@ -91,17 +91,22 @@ export function restartCommand(devCommand: string): string {
  *
  * @ref llp/0004-smart-start-and-project-state.rfc.md §A native change beside a running dev server
  */
-export function rebuildRow(devCommand: string): RunPhase & { command: string; restarts: true } {
-  const command = restartCommand(devCommand);
+export function rebuildRow(
+  devCommand: string,
+  { eas = false } = {}
+): RunPhase & { command: string; restarts: true } {
+  const command = restartCommand(devCommand, { eas });
+  const session = eas ? ' and ends any EAS Simulator session for this project' : '';
+  const smoke = eas ? '' : ' Until then the smoke gate reads the app that is on the device now.';
   return {
     ...RUN_PHASE.serving,
     restarts: true,
     command,
-    does: 'This stops the dev server, then runs the plan, which builds the app. No build runs beside a dev server.',
+    does: `This stops the dev server${session}, then runs the plan, which builds the app. No build runs beside a dev server.`,
     why: () =>
       'no build matches the native side of this project, so the plan builds the app. One project has one dev server, and this command does not stop a server that runs.',
     how: () =>
-      `run "${command}". It stops the dev server for every platform, then builds the app. Until then the smoke gate reads the app that is on the device now.`,
+      `run "${command}". It stops the dev server for every platform${session}, then builds the app.${smoke}`,
   };
 }
 
@@ -121,8 +126,9 @@ function storedBuildRow(devCommand: string): RunPhase & { command: string; resta
 
 export function runningRow(
   { phase, rebuild }: { phase: RunningDevServerPhase; rebuild: RebuildNeed },
-  devCommand: string
+  devCommand: string,
+  { eas = false } = {}
 ): RunPhase & { restarts?: true } {
   if (phase !== 'serving' || rebuild === 'none') return RUN_PHASE[phase];
-  return rebuild === 'stored' ? storedBuildRow(devCommand) : rebuildRow(devCommand);
+  return rebuild === 'stored' ? storedBuildRow(devCommand) : rebuildRow(devCommand, { eas });
 }

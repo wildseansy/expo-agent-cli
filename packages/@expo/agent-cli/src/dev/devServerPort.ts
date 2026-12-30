@@ -35,7 +35,7 @@ export interface UntrackedPortClaim {
 
 export const NO_CLAIM: UntrackedPortClaim = { claimedPort: null, reasons: [] };
 
-/** Pick the dev server port and set it on every step that serves. With a live lock, list no steps. */
+/** Pick the port and set it on every step that serves. Beside a live lock, list only a restart's steps. */
 export async function planDevServerPortAsync(
   projectRoot: string,
   lock: DevServerLockInfo | null,
@@ -51,13 +51,13 @@ export async function planDevServerPortAsync(
     // Only a plan gets here with a live lock; a run stopped on it before the probe.
     const running = await runningDevServerAsync(projectRoot, lock, {
       readRebuildNeed: () =>
-        options.deviceBackend === 'eas'
-          ? Promise.resolve('none')
-          : readRebuildNeedAsync(projectRoot, options.platform, forwardedPlan, options),
+        readRebuildNeedAsync(projectRoot, options.platform, forwardedPlan, options),
     });
+    const restarted =
+      options.port == null ? forwardedPlan : withDevServerPort(forwardedPlan, options.port);
     plan = {
       ...forwardedPlan,
-      steps: [],
+      steps: running.rebuild === 'none' ? [] : restarted.steps,
       reasons: [...forwardedPlan.reasons, devServerRunningReason(running)],
       devServerPort: {
         port: lock.port,
